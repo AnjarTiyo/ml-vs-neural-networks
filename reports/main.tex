@@ -7,9 +7,8 @@
 %  submitting: none should be left. The assignment requires analysis and
 %  interpretation in your own words, and every number must match the notebook.
 % =====================================================================
-\documentclass[11pt,a4paper]{article}
+\documentclass[conference,a4paper]{IEEEtran}
 
-\usepackage[margin=2.5cm]{geometry}
 \usepackage[T1]{fontenc}
 \usepackage{lmodern}
 \usepackage{microtype}
@@ -17,19 +16,19 @@
 \usepackage{tabularx}
 \usepackage{graphicx}
 \usepackage{xcolor}
-\usepackage{caption}
 \usepackage{amsmath}
 \usepackage[hidelinks]{hyperref}
 
-\captionsetup{font=normalsize,labelfont=bf}
 \newcommand{\todo}[1]{\textcolor{red}{[\textbf{TODO:} #1]}}
 \newcommand{\n}[1]{\textcolor{red}{#1}} % a number to replace with your own result
 
-\title{\textbf{When Do Neural Networks Beat Traditional Machine Learning?}\\[2pt]
-\large A Comparison on Tabular and Image Data}
-\author{\todo{Your Name} \quad (\todo{Student ID})\\
-Machine Learning and Its Applications}
-\date{\todo{Submission date}}
+\title{When Do Neural Networks Beat Traditional\\Machine Learning? A Comparison on Tabular and Image Data}
+
+\author{%
+\IEEEauthorblockN{Anjar Tiyo Saputro (26/590436/PPA/07400)}
+\IEEEauthorblockA{Magister Kecerdasan Artificial, Universitas Gadjah Mada\\
+Course: Machine Learning and Its Application\\
+Supervisor: Rifki Afina Putri, S.T., M.S., Ph.D.}}
 
 \begin{document}
 \maketitle
@@ -58,7 +57,7 @@ you, and a one-sentence preview of your main finding.}
 exceeds 50K. The classes are imbalanced (about 24\% positive) and several
 features contain missing values. The data were split 70/15/15 into training,
 validation and test sets, stratified by the label
-(\n{34{,}189}/\n{7{,}326}/\n{7{,}327} rows).
+(34{,}189/7{,}326/7{,}327 rows).
 
 \textbf{D2: Fashion-MNIST} \cite{xiao2017} contains 70{,}000 grayscale images of
 $28\times28$ pixels (784 features) in 10 balanced clothing classes. The last
@@ -73,7 +72,7 @@ For D1, a \texttt{ColumnTransformer} inside a \texttt{Pipeline} applies median
 imputation followed by standardisation to numerical features, and
 most-frequent imputation followed by one-hot encoding
 (\texttt{handle\_unknown="ignore"}) to categorical features, producing
-\n{XXX} input features. For D2, pixel values were divided by 255 to lie in
+105 input features. For D2, pixel values were divided by 255 to lie in
 $[0,1]$; no other preprocessing was applied.
 
 % Question 1 -- write 2-3 sentences in your own words.
@@ -84,7 +83,7 @@ the evaluation?)}
 
 \subsection{Models and model selection}
 The same three model families were used on both datasets (scikit-learn
-\n{1.x.x}):
+1.6.1):
 \begin{itemize}
   \item \textbf{M1} -- \texttt{LogisticRegression} with $\ell_2$ regularisation
         (\texttt{max\_iter=1000}); tuned: inverse regularisation strength $C$.
@@ -110,8 +109,9 @@ configurations.
 
 % Copy the numbers from the notebook (or paste the LaTeX printed by the
 % notebook's last cell). Keep the same number of decimals throughout.
-\begin{table}[ht]
+\begin{table*}[!t]
 \centering
+\footnotesize
 \caption{Test-set results of the configurations selected on validation
 macro-F1. ROC-AUC is reported for the binary task (D1) only.}
 \label{tab:results}
@@ -120,40 +120,41 @@ macro-F1. ROC-AUC is reported for the binary task (D1) only.}
 \toprule
 Data & Model & Selected hyperparameters & Acc. & Macro-F1 & AUC & Time (s)\\
 \midrule
-D1 & M1 LogReg & $C=\n{?}$                                   & \n{0.000} & \n{0.000} & \n{0.000} & \n{0.0}\\
-D1 & M2 HistGB & lr $=\n{?}$, depth $=\n{?}$                 & \n{0.000} & \n{0.000} & \n{0.000} & \n{0.0}\\
-D1 & M3 MLP    & layers $=\n{(?)}$, $\alpha=\n{?}$           & \n{0.000} & \n{0.000} & \n{0.000} & \n{0.0}\\
+D1 & M1 LogReg & $C=1$                                       & 0.851 & 0.778 & 0.902 & 1.92\\
+D1 & M2 HistGB & lr $=0.1$, depth $=$ none                   & 0.873 & 0.815 & 0.927 & 4.85\\
+D1 & M3 MLP    & layers $=(64)$, $\alpha=10^{-4}$           & 0.855 & 0.793 & 0.910 & 3.52\\
 \midrule
-D2 & M1 LogReg & $C=\n{?}$                                   & \n{0.000} & \n{0.000} & --        & \n{0.0}\\
-D2 & M2 HistGB & lr $=\n{?}$, depth $=\n{?}$                 & \n{0.000} & \n{0.000} & --        & \n{0.0}\\
-D2 & M3 MLP    & layers $=\n{(?)}$, $\alpha=\n{?}$           & \n{0.000} & \n{0.000} & --        & \n{0.0}\\
+D2 & M1 LogReg & $C=0.1$                                     & 0.834 & 0.833 & --    & 29.03\\
+D2 & M2 HistGB & lr $=0.1$, depth $=$ none, 200 iter.        & 0.873 & 0.873 & --    & 284.97\\
+D2 & M3 MLP    & layers $=(256)$, $\alpha=10^{-4}$          & 0.861 & 0.861 & --    & 30.36\\
 \bottomrule
 \end{tabularx}
-\end{table}
+\end{table*}
 
-\begin{figure}[ht]
+\begin{figure*}[!t]
 \centering
 \IfFileExists{figure1_confusion_matrices.png}{%
-  \includegraphics[width=\textwidth]{figure1_confusion_matrices.png}%
+  \includegraphics[width=0.85\textwidth]{figure1_confusion_matrices.png}%
 }{%
   \fbox{\parbox[c][6cm][c]{0.9\textwidth}{\centering
   \textcolor{red}{Place \texttt{figure1\_confusion\_matrices.png} from the
   notebook next to this .tex file.}}}%
 }
 \caption{Test-set confusion matrices of the best model on each dataset, chosen
-by validation macro-F1: (left) D1, \n{model}; (right) D2, \n{model}.}
+by validation macro-F1: (left) D1, HistGB (M2); (right) D2, HistGB (M2).}
 \label{fig:cm}
-\end{figure}
+\end{figure*}
 
 % Question 3 -- your own words, supported by the numbers the notebook prints.
 \paragraph{Errors on D1.}
 \todo{Comment on the minority class ($>$50K). Use the notebook's printout:
-recall \n{0.000} and precision \n{0.000} for $>$50K versus recall \n{0.000} for
-$\le$50K; \n{N} of \n{N} high earners are missed. Explain why this happens.}
+recall 0.651 and precision 0.783 for $>$50K versus recall 0.943 for
+$\le$50K; 612 of 1{,}753 high earners are missed. Explain why this happens.}
 
 \paragraph{Errors on D2.}
-\todo{Name the two most often confused class pairs from the notebook's ranked
-table (with their counts) and explain why they are confused, thinking about what
+\todo{The two most often confused class pairs are T-shirt/top vs.\ Shirt (224
+errors: 105 + 119) and Pullover vs.\ Coat (213: 104 + 109); next are Pullover vs.\
+Shirt (174). Shirt has the lowest recall (0.634). Explain why they are confused, thinking about what
 these items look like as $28\times28$ grayscale images and what an MLP on raw
 pixels can and cannot see.}
 
@@ -191,6 +192,18 @@ your headline numbers. Mention one limitation of this study.}
 
 % ---------------------------------------------------------------------
 \begin{thebibliography}{9}
+\bibitem{kohavi1996}
+R.~Kohavi.
+\newblock Scaling up the accuracy of naive-Bayes classifiers: a decision-tree
+hybrid.
+\newblock In \emph{Proceedings of KDD}, 1996.
+
+\bibitem{xiao2017}
+H.~Xiao, K.~Rasul, and R.~Vollgraf.
+\newblock Fashion-MNIST: a novel image dataset for benchmarking machine
+learning algorithms.
+\newblock arXiv:1708.07747, 2017.
+
 \bibitem{grinsztajn2022}
 L.~Grinsztajn, E.~Oyallon, and G.~Varoquaux.
 \newblock Why do tree-based models still outperform deep learning on typical
@@ -201,18 +214,6 @@ tabular data?
 I.~Goodfellow, Y.~Bengio, and A.~Courville.
 \newblock \emph{Deep Learning}, Chapter~5.
 \newblock MIT Press, 2016.
-
-\bibitem{xiao2017}
-H.~Xiao, K.~Rasul, and R.~Vollgraf.
-\newblock Fashion-MNIST: a novel image dataset for benchmarking machine
-learning algorithms.
-\newblock arXiv:1708.07747, 2017.
-
-\bibitem{kohavi1996}
-R.~Kohavi.
-\newblock Scaling up the accuracy of naive-Bayes classifiers: a decision-tree
-hybrid.
-\newblock In \emph{Proceedings of KDD}, 1996.
 
 \bibitem{sklearn}
 scikit-learn developers.
