@@ -1,0 +1,29 @@
+# LaTeX build artifacts (PDF in reports/output is kept)
+*.aux
+*.log
+*.out
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+*.toc
+*.bbl
+*.blg
+reports/output/*
+!reports/output/*.pdf
+
+# Python / Jupyter
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.venv/
+venv/
+.env
+
+# Datasets / caches
+scikit_learn_data/
+data/
+
+# OS / editor
+.DS_Store
+.vscode/
+.idea/
