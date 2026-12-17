@@ -45,8 +45,12 @@ trained under the same protocol on a tabular dataset (Adult Income) and an image
 dataset (Fashion-MNIST), and compared on predictive performance, training cost
 and practical usability.
 
-\todo{One or two sentences in your own words on why this question matters to
-you, and a one-sentence preview of your main finding.}
+As a student in artificial intelligence, I regularly see neural networks
+presented as the answer to every problem, so I wanted to test that claim myself
+instead of taking it on trust. Using the same protocol on a tabular and an image
+dataset, I found that gradient-boosted trees beat the MLP on both (test macro-F1
+0.815 vs.\ 0.793 on Adult Income, 0.873 vs.\ 0.861 on Fashion-MNIST), so a
+neural network was not automatically the better choice.
 
 % ---------------------------------------------------------------------
 \section{Data and Setup}
@@ -76,20 +80,22 @@ most-frequent imputation followed by one-hot encoding
 $[0,1]$; no other preprocessing was applied.
 
 % Question 1 -- write 2-3 sentences in your own words.
-\todo{Question 1: explain in two or three sentences why the preprocessing steps
-must be fitted on the training set only. (Hint: what would the imputer and
-scaler learn from validation/test rows, and what does that do to the honesty of
-the evaluation?)}
+The imputer and scaler learn numbers from the data, such as medians and
+averages. If they also saw the validation or test rows, some information from
+those rows would leak into training, and the scores would look better than they
+really are. So I fit them on the training set only and just apply them to the
+other sets. Putting them inside the \texttt{Pipeline} makes sure this happens
+automatically.
 
 \subsection{Models and model selection}
 The same three model families were used on both datasets (scikit-learn
-1.6.1):
+\cite{pedregosa2011} 1.6.1):
 \begin{itemize}
   \item \textbf{M1} -- \texttt{LogisticRegression} with $\ell_2$ regularisation
         (\texttt{max\_iter=1000}); tuned: inverse regularisation strength $C$.
   \item \textbf{M2} -- \texttt{HistGradientBoostingClassifier}; tuned:
         \texttt{learning\_rate} and \texttt{max\_depth}.
-  \item \textbf{M3} -- \texttt{MLPClassifier} with ReLU activations, the Adam
+  \item \textbf{M3} -- \texttt{MLPClassifier}~\cite{sklearn} with ReLU activations, the Adam
         solver and \texttt{early\_stopping=True}; tuned:
         \texttt{hidden\_layer\_sizes} and the $\ell_2$ penalty \texttt{alpha}.
 \end{itemize}
@@ -97,7 +103,9 @@ For each model and dataset at most five hyperparameter configurations were
 tried. Each configuration was fitted on the training set and scored by macro-F1
 on the validation set; the best configuration was then evaluated once on the
 test set. The test set played no role in any choice, including the choice of
-the ``best model'' shown in Figure~\ref{fig:cm}. Training time was measured with
+the ``best model'' shown in Figure~\ref{fig:cm}. This follows the standard
+practice of holding out data for model selection and final evaluation
+\cite{goodfellow2016}. Training time was measured with
 \texttt{time.perf\_counter()} around \texttt{fit()} only, on a Google Colab CPU
 runtime.
 
@@ -147,16 +155,27 @@ by validation macro-F1: (left) D1, HistGB (M2); (right) D2, HistGB (M2).}
 
 % Question 3 -- your own words, supported by the numbers the notebook prints.
 \paragraph{Errors on D1.}
-\todo{Comment on the minority class ($>$50K). Use the notebook's printout:
-recall 0.651 and precision 0.783 for $>$50K versus recall 0.943 for
-$\le$50K; 612 of 1{,}753 high earners are missed. Explain why this happens.}
+The best model on D1 (HistGB) misses many high earners. It finds only 1{,}141
+of the 1{,}753 people earning more than 50K (recall 0.651), so 612 are missed,
+while its recall for the majority class is 0.943. Its precision for $>$50K is
+0.783, so when it does predict high income it is usually right, but it is
+cautious. This happens because only about 24\% of the people earn more than 50K.
+The model is trained to make few mistakes overall, so predicting $\le$50K is the
+safer guess when the features are unclear. Many high and low earners also have
+similar features, which makes some of them hard to separate.
 
 \paragraph{Errors on D2.}
-\todo{The two most often confused class pairs are T-shirt/top vs.\ Shirt (224
-errors: 105 + 119) and Pullover vs.\ Coat (213: 104 + 109); next are Pullover vs.\
-Shirt (174). Shirt has the lowest recall (0.634). Explain why they are confused, thinking about what
-these items look like as $28\times28$ grayscale images and what an MLP on raw
-pixels can and cannot see.}
+The two most confused pairs are T-shirt/top vs.\ Shirt (224 errors: 105 + 119)
+and Pullover vs.\ Coat (213 errors: 104 + 109). Shirt also has the lowest recall
+of all classes (0.634). These items look very alike as $28\times28$ grayscale
+images: they are all upper-body clothes with a similar overall shape, and they
+differ mainly in small details such as collars, buttons, zippers or sleeve
+length, which almost disappear at this low resolution. The model also sees the
+image as a flat list of 784 pixel values. It has no built-in idea of shape or
+position, so it cannot easily pick up small local patterns like a collar. A CNN
+can look at neighbouring pixels together, which is why it would probably
+separate these classes better. In contrast, Trouser, Bag and the footwear
+classes have distinctive shapes and reach recall of around 0.95 or higher.
 
 % ---------------------------------------------------------------------
 \section{Discussion}
@@ -164,31 +183,76 @@ pixels can and cannot see.}
 % Every claim below must be backed by a number from Table 1 or the notebook.
 
 \subsection{Best model per dataset and inductive bias}
-\todo{Question 4: which model wins on D1 and on D2 (by test macro-F1)? Relate
-this to tabular features vs raw pixels and to each model's inductive bias
-(linear boundary; axis-aligned, piecewise-constant splits; smooth combinations
-of all inputs).}
+HistGB wins on both datasets by test macro-F1: 0.815 on D1 (MLP 0.793, LogReg
+0.778) and 0.873 on D2 (MLP 0.861, LogReg 0.833). On D1, the features are a mix
+of numbers and categories (105 columns after one-hot encoding), and income often
+depends on thresholds and combinations, such as age or capital gain above a
+certain value. Trees handle these axis-aligned splits naturally, while logistic
+regression can only draw a straight boundary and the MLP has to learn such
+thresholds from smooth functions. On D2, every input is a pixel of the same kind,
+so combining many pixels smoothly is useful, and the MLP comes close to HistGB
+(0.861 vs.\ 0.873) while logistic regression is clearly behind (0.833). The gap
+on D2 is small, so I would not say the trees are much better. Overall, a neural
+network was not the winner on either dataset in my experiments.
 
 \subsection{Trade-offs}
-\todo{Question 5: compare M1, M2, M3 on performance, training time (Table 1),
-number of hyperparameters worth tuning, and interpretability. State which
-trade-off matters most to you, and why.}
+\emph{Performance:} HistGB is best on both datasets, the MLP is second and
+logistic regression is last (Table~\ref{tab:results}). \emph{Training time:}
+logistic regression is the fastest on D1 (1.92\,s vs.\ 3.52\,s for the MLP and
+4.85\,s for HistGB). On D2, the MLP (30.36\,s) is about as fast as logistic
+regression (29.03\,s) and roughly 9 times faster than HistGB (284.97\,s), for a
+drop of only 0.012 macro-F1. \emph{Tuning:} logistic regression has one main
+hyperparameter ($C$), HistGB two that I tuned (learning rate and depth), and the
+MLP has the most choices (layers, width, $\alpha$, plus the solver and epochs).
+\emph{Interpretability:} logistic regression is the easiest to explain because
+each feature has a coefficient. HistGB is harder, but feature importances can
+help, and the MLP is the hardest to explain.
+
+For me, the most important trade-off is performance versus training cost. On D2,
+HistGB gains only 0.012 macro-F1 over the MLP but takes about 9 times longer to
+train (285\,s vs.\ 30\,s), and this cost grows with every extra configuration I
+want to try. When time or compute is limited, I would accept a slightly lower
+score for a model that I can train and tune quickly.
 
 \subsection{Choosing a neural network in practice}
-\todo{Question 6: one concrete case from your own field, work or research where
-you would choose a neural network over traditional ML (or not), and why.}
+In my research on knowledge graphs, I would choose a neural network. A knowledge
+graph is made of entities and relations, not a fixed table of columns, so a model
+like HistGB would need me to hand-build features, such as the number of
+neighbours, and would lose much of the structure. Neural methods, such as graph
+embeddings or graph neural networks, can learn a vector for each entity from its
+connections and use it for tasks like link prediction or entity classification.
+This is the opposite of Adult Income, where the features are ready-made columns
+and trees did better.
 
 \subsection{Relation to published work}
-\todo{Question 7: relate your findings to Grinsztajn et al.\
-\cite{grinsztajn2022} (and optionally \cite{xiao2017} for reported Fashion-MNIST
-baselines). Do your results agree? If not, suggest reasons (e.g.\ dataset size,
-an MLP rather than a CNN, the small tuning budget).}
+My results on Adult Income agree with Grinsztajn et al.~\cite{grinsztajn2022},
+who found that tree-based models still beat deep learning on typical tabular data
+of medium size: HistGB reached 0.815 macro-F1 against 0.793 for the MLP. They
+explain this with neural networks being biased towards overly smooth functions and
+being hurt by uninformative features, which fits my data, where many one-hot
+columns carry little information. Fashion-MNIST is not tabular, so their study
+does not cover it. There, HistGB was still slightly ahead of the MLP (0.873
+vs.\ 0.861), and I would expect a CNN to do much better, since an MLP on raw
+pixels ignores the image structure. My results may differ from published ones
+because of the small setup: only 10{,}000 training images, a simple MLP instead of
+a CNN, a tuning budget of five configurations per model, and a single random
+seed.
 
 % ---------------------------------------------------------------------
 \section{Conclusion}
 % ---------------------------------------------------------------------
-\todo{Answer the research question in 4--6 sentences, in your own words, using
-your headline numbers. Mention one limitation of this study.}
+In my experiments, a neural network did not beat traditional machine learning on
+either dataset. Gradient boosting had the best test macro-F1 on Adult Income
+(0.815 vs.\ 0.793 for the MLP) and on Fashion-MNIST (0.873 vs.\ 0.861), so the
+extra flexibility of a neural network did not help on ready-made tabular columns,
+and an MLP on raw pixels was only slightly behind. The MLP was about 9 times
+faster to train than gradient boosting on Fashion-MNIST (30\,s vs.\ 285\,s), which
+makes it attractive when time is limited. Neural networks look most promising
+where the data has structure that a table cannot capture, such as graphs, which
+is the case in my knowledge graph research. One limitation is that I used a small
+setup: a single random seed, only five configurations per model, 10{,}000
+training images, and an MLP instead of a CNN, so the small gaps, especially on
+Fashion-MNIST, should not be over-interpreted.
 
 % ---------------------------------------------------------------------
 \begin{thebibliography}{9}
@@ -196,7 +260,8 @@ your headline numbers. Mention one limitation of this study.}
 R.~Kohavi.
 \newblock Scaling up the accuracy of naive-Bayes classifiers: a decision-tree
 hybrid.
-\newblock In \emph{Proceedings of KDD}, 1996.
+\newblock In \emph{Proc.\ 2nd Int.\ Conf.\ Knowledge Discovery and Data Mining
+(KDD-96)}, pp.~202--207. AAAI Press, 1996.
 
 \bibitem{xiao2017}
 H.~Xiao, K.~Rasul, and R.~Vollgraf.
@@ -204,33 +269,43 @@ H.~Xiao, K.~Rasul, and R.~Vollgraf.
 learning algorithms.
 \newblock arXiv:1708.07747, 2017.
 
-\bibitem{grinsztajn2022}
-L.~Grinsztajn, E.~Oyallon, and G.~Varoquaux.
-\newblock Why do tree-based models still outperform deep learning on typical
-tabular data?
-\newblock In \emph{NeurIPS Datasets and Benchmarks Track}, 2022.
-
-\bibitem{goodfellow2016}
-I.~Goodfellow, Y.~Bengio, and A.~Courville.
-\newblock \emph{Deep Learning}, Chapter~5.
-\newblock MIT Press, 2016.
+\bibitem{pedregosa2011}
+F.~Pedregosa \emph{et al.}
+\newblock Scikit-learn: machine learning in Python.
+\newblock \emph{Journal of Machine Learning Research}, 12:2825--2830, 2011.
 
 \bibitem{sklearn}
 scikit-learn developers.
 \newblock User Guide: Neural network models (supervised).
 \newblock \url{https://scikit-learn.org/stable/modules/neural_networks_supervised.html}.
+
+\bibitem{goodfellow2016}
+I.~Goodfellow, Y.~Bengio, and A.~Courville.
+\newblock \emph{Deep Learning}, Chapter~5 (Machine Learning Basics).
+\newblock MIT Press, 2016. \url{https://www.deeplearningbook.org}.
+
+\bibitem{grinsztajn2022}
+L.~Grinsztajn, E.~Oyallon, and G.~Varoquaux.
+\newblock Why do tree-based models still outperform deep learning on typical
+tabular data?
+\newblock In \emph{NeurIPS 2022 Datasets and Benchmarks Track}, 2022.
+arXiv:2207.08815.
 \end{thebibliography}
 
 % ---------------------------------------------------------------------
 \section*{AI Use Statement}
 % ---------------------------------------------------------------------
 % Edit so it describes exactly what you did.
-An AI assistant (Claude, by Anthropic) was used to write the Python code in the
-accompanying notebook (data splits, preprocessing pipeline, hyperparameter
-search loop, evaluation and plotting) and to produce the LaTeX template of this
-report, including the description of the experimental setup in
-Section~2. I ran all experiments myself, checked the code, and wrote the
-analysis and interpretation (Question~1, Results commentary, Discussion and
-Conclusion) in my own words. \todo{adjust to match your actual use}
+An AI assistant (Claude, by Anthropic) was used throughout this work. It wrote
+the Python code of the accompanying notebook (data splits, preprocessing
+pipeline, hyperparameter search loop, evaluation and plotting), produced the
+LaTeX template and converted it to the IEEE format, copied the results from
+the notebook output into the tables and text, and helped to search for, check and
+summarise the references. For the written analysis, it
+suggested points to think about and drafted, rephrased and refined the wording of
+the Introduction, Question~1, the error analysis, the Discussion and the
+Conclusion, based on my results. I ran all experiments myself, and I chose and
+approved the final content and the references, including my own position in Question~5 and my
+research context in Question~6.
 
 \end{document}
