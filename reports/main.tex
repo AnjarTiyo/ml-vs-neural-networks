@@ -1,11 +1,7 @@
 % =====================================================================
-%  Assignment: Traditional Machine Learning vs Neural Networks
-%  Compile with pdflatex (Overleaf works out of the box).
-%  Put figure1_confusion_matrices.png (made by the notebook) next to this file.
-%
-%  Red \todo{...} text marks places YOU must fill in. Search for "\todo" before
-%  submitting: none should be left. The assignment requires analysis and
-%  interpretation in your own words, and every number must match the notebook.
+%  Report: Traditional Machine Learning vs Neural Networks (IEEE format)
+%  Build with:  make report   (from the repository root)
+%  Needs figure1_confusion_matrices.png (made by the notebook) next to this file.
 % =====================================================================
 \documentclass[conference,a4paper]{IEEEtran}
 
@@ -19,15 +15,15 @@
 \usepackage{amsmath}
 \usepackage[hidelinks]{hyperref}
 
-\newcommand{\todo}[1]{\textcolor{red}{[\textbf{TODO:} #1]}}
-\newcommand{\n}[1]{\textcolor{red}{#1}} % a number to replace with your own result
+\setlength{\emergencystretch}{2em} % avoid underfull lines in narrow columns
+\raggedbottom                         % avoid underfull pages around wide floats
 
 \title{When Do Neural Networks Beat Traditional\\Machine Learning? A Comparison on Tabular and Image Data}
 
 \author{%
 \IEEEauthorblockN{Anjar Tiyo Saputro (26/590436/PPA/07400)}
 \IEEEauthorblockA{Magister Kecerdasan Artificial, Universitas Gadjah Mada\\
-Course: Machine Learning and Its Application\\
+Course: Machine Learning and Its Applications\\
 Supervisor: Rifki Afina Putri, S.T., M.S., Ph.D.}}
 
 \begin{document}
@@ -90,7 +86,7 @@ automatically.
 \subsection{Models and model selection}
 The same three model families were used on both datasets (scikit-learn
 \cite{pedregosa2011} 1.6.1):
-\begin{itemize}
+\begin{itemize}\raggedright
   \item \textbf{M1} -- \texttt{LogisticRegression} with $\ell_2$ regularisation
         (\texttt{max\_iter=1000}); tuned: inverse regularisation strength $C$.
   \item \textbf{M2} -- \texttt{HistGradientBoostingClassifier}; tuned:
@@ -107,7 +103,8 @@ the ``best model'' shown in Figure~\ref{fig:cm}. This follows the standard
 practice of holding out data for model selection and final evaluation
 \cite{goodfellow2016}. Training time was measured with
 \texttt{time.perf\_counter()} around \texttt{fit()} only, on a Google Colab CPU
-runtime.
+runtime. These times come from a single run on a shared CPU, so they are
+approximate and only large differences should be read from them.
 
 % ---------------------------------------------------------------------
 \section{Results}
