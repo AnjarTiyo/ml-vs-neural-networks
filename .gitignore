@@ -27,3 +27,6 @@ data/
 .DS_Store
 .vscode/
 .idea/
+
+# Local notes
+local-docs/
