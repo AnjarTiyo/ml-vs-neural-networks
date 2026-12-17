@@ -3,7 +3,7 @@
 %  Build with:  make report   (from the repository root)
 %  Needs figure1_confusion_matrices.png (made by the notebook) next to this file.
 % =====================================================================
-\documentclass[conference,a4paper]{IEEEtran}
+\documentclass[conference,a4paper,11pt]{IEEEtran}
 
 \usepackage[T1]{fontenc}
 \usepackage{lmodern}
@@ -15,6 +15,7 @@
 \usepackage{amsmath}
 \usepackage[hidelinks]{hyperref}
 
+\let\footnotesize\normalsize        % captions and tables: keep the full 11 pt
 \setlength{\emergencystretch}{2em} % avoid underfull lines in narrow columns
 \raggedbottom                         % avoid underfull pages around wide floats
 
@@ -71,7 +72,7 @@ Both datasets were loaded with \texttt{fetch\_openml}. All splits and models use
 For D1, a \texttt{ColumnTransformer} inside a \texttt{Pipeline} applies median
 imputation followed by standardisation to numerical features, and
 most-frequent imputation followed by one-hot encoding
-(\texttt{handle\_unknown="ignore"}) to categorical features, producing
+(\texttt{handle\_unknown=\allowbreak"ignore"}) to categorical features, producing
 105 input features. For D2, pixel values were divided by 255 to lie in
 $[0,1]$; no other preprocessing was applied.
 
@@ -116,7 +117,6 @@ configurations.
 % notebook's last cell). Keep the same number of decimals throughout.
 \begin{table*}[!t]
 \centering
-\footnotesize
 \caption{Test-set results of the configurations selected on validation
 macro-F1. ROC-AUC is reported for the binary task (D1) only.}
 \label{tab:results}
@@ -253,6 +253,7 @@ Fashion-MNIST, should not be over-interpreted.
 
 % ---------------------------------------------------------------------
 \begin{thebibliography}{9}
+\normalsize\raggedright
 \bibitem{kohavi1996}
 R.~Kohavi.
 \newblock Scaling up the accuracy of naive-Bayes classifiers: a decision-tree
